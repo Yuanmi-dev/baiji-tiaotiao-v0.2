@@ -349,14 +349,16 @@ S.render = function (g) {
   const viewH = g.viewH, viewW = g.viewW;
   const pxScale = S.canvas.clientHeight ? S.canvas.clientHeight / viewH : 1; // css px per logical px
   const halfH = viewH / P / 2;
-  const D = halfH / Math.tan(FOV * Math.PI / 360);
+  const isHome = g.st === 'ready';
+  const zoom = isHome ? 1.0 : 0.86;
+  const D = (halfH / Math.tan(FOV * Math.PI / 360)) * zoom;
   S.dist = D;
-  // 讓 y=0（畫面頂）..y=viewH 對應垂直視野
+  // 讓 y=0（畫面頂）..y=viewH 對應垂直視野；遊玩時略拉近並下移取景，減少中間天空留白
   const centerY = -viewH / P / 2;
   const camLeftLogical = g.camX - g.viewPadX;
   const centerLogicalX = camLeftLogical + viewW / 2;
-  const tx = centerLogicalX / P;
-  const ty = centerY;
+  const tx = centerLogicalX / P - (isHome ? 0 : 0.15);
+  const ty = isHome ? centerY : centerY - 1.15;
   camera.position.set(tx + D * Math.cos(ELEV) * Math.sin(AZIM), ty + D * Math.sin(ELEV), D * Math.cos(ELEV) * Math.cos(AZIM));
   camera.lookAt(tx, ty, 0);
   camera.updateMatrixWorld();
