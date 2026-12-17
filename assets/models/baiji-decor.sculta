@@ -1,0 +1,70 @@
+# baiji-decor: cozy background props. Z-up, ground at z=0. All props overlap at origin; split by node name in Three.js.
+bark   = (0.60, 0.42, 0.28)
+leaf   = (0.50, 0.73, 0.40)
+leaf2  = (0.58, 0.79, 0.45)
+leaf3  = (0.44, 0.67, 0.37)
+peach  = (0.98, 0.62, 0.45)
+peach2 = (0.99, 0.70, 0.52)
+grass  = (0.55, 0.76, 0.40)
+petalw = (0.98, 0.96, 0.90)
+petalp = (0.96, 0.66, 0.74)
+petaly = (0.97, 0.82, 0.36)
+center = (0.98, 0.80, 0.30)
+wall   = (0.98, 0.93, 0.82)
+roof   = (0.90, 0.52, 0.45)
+roof2  = (0.80, 0.42, 0.37)
+door   = (0.62, 0.44, 0.30)
+glass  = (0.66, 0.84, 0.90)
+fence  = (0.97, 0.94, 0.86)
+bush   = (0.48, 0.72, 0.42)
+bush2  = (0.58, 0.79, 0.46)
+
+# --- fruit tree (peach) ---
+tree_trunk = cone(0.27, 0.17, 1.45, segs=24, z0=0) | smooth(40) | mat("tree_bark", color=bark, roughness=0.86)
+tree_roots = cone(0.36, 0.25, 0.28, segs=24, z0=0) | smooth(40) | mat("tree_bark_b", color=bark, roughness=0.86)
+tree_c_main = sphere(0.95, segs=32, rings=22) | scale(1.08, 1.08, 0.92) | move(0, 0, 2.15) | smooth(60) | mat("tree_leaf", color=leaf, roughness=0.84)
+tree_c_l = sphere(0.66, segs=28, rings=18) | move(-0.66, 0.10, 1.95) | smooth(60) | mat("tree_leaf_b", color=leaf3, roughness=0.84)
+tree_c_r = sphere(0.68, segs=28, rings=18) | move(0.66, -0.08, 2.00) | smooth(60) | mat("tree_leaf_c", color=leaf3, roughness=0.84)
+tree_c_b = sphere(0.64, segs=28, rings=18) | move(0.05, 0.62, 2.02) | smooth(60) | mat("tree_leaf_d", color=leaf2, roughness=0.84)
+tree_c_f = sphere(0.62, segs=28, rings=18) | move(-0.05, -0.64, 1.98) | smooth(60) | mat("tree_leaf_e", color=leaf2, roughness=0.84)
+tree_c_top = sphere(0.66, segs=28, rings=18) | scale(1, 1, 0.9) | move(0.02, 0.02, 2.78) | smooth(60) | mat("tree_leaf_f", color=leaf2, roughness=0.84)
+tree_fruits = union([sphere(0.15, segs=18, rings=12) | move(x, y, z) | smooth(60) for (x, y, z) in [(-0.24, -0.81, 1.51), (0.36, -0.71, 1.53), (0.78, -0.57, 1.73), (0.83, -0.77, 2.17), (0.48, -0.95, 2.45), (-0.81, -0.64, 1.75), (-0.70, -0.79, 2.22), (-0.23, -0.98, 2.49), (-0.95, -0.58, 2.10), (1.18, -0.05, 2.00), (-1.20, 0.05, 1.95)]])
+  | mat("tree_fruit", color=peach, roughness=0.70)
+
+# --- flowers ---
+fl_stem_w = cyl(0.02, 0.26, segs=8, z0=0) | mat("flower_stem", color=grass, roughness=0.85)
+fl_pet_w = union([sphere(0.065, segs=12, rings=8) | move(0.07*cos(i*2*pi/5), 0.07*sin(i*2*pi/5), 0.28) for i in range(5)]) | smooth(60) | mat("flower_petal_w", color=petalw, roughness=0.8)
+fl_ctr_w = sphere(0.045, segs=12, rings=8) | move(0, 0, 0.29) | smooth(60) | mat("flower_center", color=center, roughness=0.8)
+fl_stem_p = cyl(0.02, 0.22, segs=8, z0=0) | mat("flower_stem_b", color=grass, roughness=0.85)
+fl_pet_p = union([sphere(0.06, segs=12, rings=8) | move(0.065*cos(i*2*pi/5), 0.065*sin(i*2*pi/5), 0.24) for i in range(5)]) | smooth(60) | mat("flower_petal_p", color=petalp, roughness=0.8)
+fl_ctr_p = sphere(0.042, segs=12, rings=8) | move(0, 0, 0.25) | smooth(60) | mat("flower_center_b", color=center, roughness=0.8)
+fl_stem_y = cyl(0.02, 0.30, segs=8, z0=0) | mat("flower_stem_c", color=grass, roughness=0.85)
+fl_pet_y = union([sphere(0.06, segs=12, rings=8) | move(0.065*cos(i*2*pi/6), 0.065*sin(i*2*pi/6), 0.32) for i in range(6)]) | smooth(60) | mat("flower_petal_y", color=petaly, roughness=0.8)
+fl_ctr_y = sphere(0.04, segs=12, rings=8) | move(0, 0, 0.33) | smooth(60) | mat("flower_center_c", color=(0.95, 0.60, 0.30), roughness=0.8)
+
+# --- grass tuft ---
+tuft = union([cone(0.055, 0.005, 0.34 + 0.07*abs(i), segs=6, z0=0) | rot(0, i*22, 0) | move(i*0.07, 0, 0) for i in [-1, 0, 1]]) | smooth(40) | mat("tuft_grass", color=leaf3, roughness=0.88)
+
+# --- round bush ---
+bush_a = sphere(0.42, segs=24, rings=16) | scale(1.1, 1, 0.85) | move(0, 0, 0.34) | smooth(60) | mat("bush_leaf", color=bush, roughness=0.86)
+bush_b = sphere(0.30, segs=20, rings=14) | move(0.36, 0.05, 0.26) | smooth(60) | mat("bush_leaf_b", color=bush2, roughness=0.86)
+bush_c = sphere(0.28, segs=20, rings=14) | move(-0.34, -0.06, 0.24) | smooth(60) | mat("bush_leaf_c", color=bush2, roughness=0.86)
+bush_f = union([sphere(0.07, segs=12, rings=8) | move(x, y, z) for (x, y, z) in [(-0.15, -0.36, 0.48), (0.18, -0.38, 0.36), (0.42, -0.25, 0.36)]]) | mat("bush_flower", color=petalp, roughness=0.8)
+
+# --- little cottage ---
+house_base = box(1.9, 1.6, 0.16, at=(0, 0, 0.08)) | bevel(all, 0.04, segs=2) | mat("house_base", color=(0.80, 0.74, 0.64), roughness=0.9)
+house_wall = box(1.7, 1.4, 1.15, at=(0, 0, 0.72)) | bevel(vertical, 0.06, segs=3) | mat("house_wall", color=wall, roughness=0.85)
+house_roof = extrude2d([(-1.08, 0), (1.08, 0), (0, 0.78)], -0.90, 0.90) | rot(90, 0, 0) | move(0, 0, 1.28) | bevel(all, 0.07, segs=3) | smooth(40) | mat("house_roof", color=roof, roughness=0.8)
+house_ridge = cyl(0.07, 1.84, segs=12, axis="y", at=(0, 0, 2.05)) | smooth(40) | mat("house_ridge", color=roof2, roughness=0.8)
+house_door = box(0.42, 0.06, 0.70, at=(0, -0.71, 0.50)) | bevel(all, 0.03, segs=2) | mat("house_door", color=door, roughness=0.82)
+house_knob = sphere(0.035, segs=10, rings=8) | move(0.14, -0.75, 0.50) | mat("house_knob", color=(0.95, 0.80, 0.40), roughness=0.5)
+house_win_l = cyl(0.20, 0.06, segs=24, axis="y", at=(-0.55, -0.71, 0.86)) | smooth(40) | mat("house_window", color=glass, roughness=0.4)
+house_win_r = cyl(0.20, 0.06, segs=24, axis="y", at=(0.55, -0.71, 0.86)) | smooth(40) | mat("house_window_b", color=glass, roughness=0.4)
+house_frame_l = torus(0.21, 0.035, segs=24, rings=8) | rot(90, 0, 0) | move(-0.55, -0.72, 0.86) | smooth(40) | mat("house_frame", color=fence, roughness=0.8)
+house_frame_r = torus(0.21, 0.035, segs=24, rings=8) | rot(90, 0, 0) | move(0.55, -0.72, 0.86) | smooth(40) | mat("house_frame_b", color=fence, roughness=0.8)
+house_chimney = box(0.26, 0.26, 0.55, at=(0.52, 0.25, 1.85)) | bevel(vertical, 0.03, segs=2) | mat("house_chimney", color=(0.86, 0.62, 0.50), roughness=0.85)
+
+# --- white picket fence (length 2.0 along X) ---
+fence_rails = union([box(2.0, 0.06, 0.08, at=(0, 0, z)) | bevel(all, 0.02, segs=2) for z in [0.26, 0.52]]) | mat("fence_rail", color=fence, roughness=0.82)
+fence_posts = union([box(0.09, 0.08, 0.62, at=(x, 0, 0.33)) | bevel(vertical, 0.02, segs=2) for x in [-0.75, -0.25, 0.25, 0.75]]) | mat("fence_post", color=fence, roughness=0.82)
+fence_tips = union([cone(0.065, 0.0, 0.09, segs=4, z0=0.64) | rot(0, 0, 45) | move(x, 0, 0) for x in [-0.75, -0.25, 0.25, 0.75]]) | mat("fence_tip", color=fence, roughness=0.82)

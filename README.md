@@ -7,7 +7,19 @@
 
 ## 架構
 
-以 `index.html` 為主（vanilla JS + Canvas 2D），背景圖在 `assets/bg/`，音效與配樂在 `assets/audio/`。玩法、每日種子、天氣物理、畫面、音效與廣告呼叫點都在同一份遊戲文件裡（Ad Placement API 規定廣告標籤與遊戲畫布要在同一份文件）。
+以 `index.html` 為主（vanilla JS；玩法、物理與 UI 仍由原本的 Canvas 2D 負責），背景圖在 `assets/bg/`，音效與配樂在 `assets/audio/`。
+
+### 3D 畫面（Sculta 建模）
+
+- 世界畫面改為 Three.js 3D 場景：`assets/baiji3d.js`（ES module）在原本的 2D 畫布後方放入 WebGL 畫布，每一幀讀取遊戲狀態來擺放角色、跳台與背景；物理、關卡、每日種子、天氣、存檔與 UI 流程不變。2D 畫布只疊天氣粒子、蓄力條、分數與選單卡片。
+- 3D 模型由 Sculta 建置，`.sculta` 原始檔與 `.glb` 都在 `assets/models/`：
+  - `baiji-chick`：圓滾滾白雞（紅雞冠、黃嘴、小翅膀、小腳、黑豆眼）。蓄力時壓扁、起跳拉伸、落地彈一下，跑步時雙腳交替、翅膀輕拍。
+  - `baiji-platforms`：五款可調寬度的跳台（草皮小島、木樁、奶油小凳、圓石台、野餐墊方塊），每款分成左端蓋、中段、右端蓋，中段依平台寬度拉伸，端蓋保持圓角。
+  - `baiji-decor`：果樹、小屋、白色籬笆、灌木、三種小花與草叢，放在跳台後方當背景。
+- 鏡頭為斜側上方的透視 2.5D，水平距離判斷與原本一致。月球／火星等天氣以天空色調、光線與材質換色區分。
+- Three.js r170 只放必要檔案在 `vendor/`（`three.module.min.js`、`addons/loaders/GLTFLoader.js`、`addons/utils/BufferGeometryUtils.js`、`LICENSE`），以相對路徑 importmap 載入，GitHub Pages 子路徑可直接使用。
+- 載入期間顯示「載入 3D 場景中…」；若 WebGL 不可用或 `.glb` 載入失敗，會自動退回原本的 2D 畫面，不會黑屏。
+- 重新產生模型：在 `assets/models/` 內執行 `npx -y sculta-3d eval --strict --scene --out X.glb < X.sculta`。玩法、每日種子、天氣物理、畫面、音效與廣告呼叫點都在同一份遊戲文件裡（Ad Placement API 規定廣告標籤與遊戲畫布要在同一份文件）。
 
 - 邏輯解析度 390×844，實際畫面依高度縮放並橫向延伸。
 - 物理以固定 60 tick 模擬；關卡由台北時間（Asia/Taipei）日期種子決定，同一天同一關。

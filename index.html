@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="format-detection" content="telephone=no">
+<link rel="icon" href="data:,">
 <link rel="preload" as="image" href="assets/bg/sky.webp">
 <link rel="preload" as="image" href="assets/bg/far.webp">
 <link rel="preload" as="image" href="assets/bg/mid.webp">
@@ -19,6 +20,11 @@
   }
   #wrap{position:fixed;inset:0;width:100%;height:100%;height:100dvh;background:#9ad8f5;}
   canvas{display:block;width:100%;height:100%;touch-action:none;background:#9ad8f5;}
+  #gl{background:#bfe3f2;}
+  #load3d{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;pointer-events:none;
+    padding:10px 18px;border-radius:18px;background:#fff9e5;color:#24483c;font-weight:700;font-size:14px;
+    border:1.5px solid #24483c;box-shadow:0 3px 0 #24483c;transition:opacity .25s;}
+  #load3d.done{opacity:0;}
   #topBtns{
     position:fixed;top:calc(12px + env(safe-area-inset-top,0px));
     right:calc(12px + env(safe-area-inset-right,0px));z-index:5;
@@ -111,6 +117,11 @@
 </head>
 <body>
 <div id="wrap"><canvas id="c" width="390" height="844"></canvas></div>
+<div id="load3d" role="status">載入 3D 場景中…</div>
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/addons/" } }
+</script>
+<script type="module" src="./assets/baiji3d.js"></script>
 <div id="topBtns">
   <button type="button" id="muteBtn" aria-pressed="true">聲音 開</button>
   <button type="button" id="vibBtn" aria-pressed="true">震動 開</button>
@@ -2331,13 +2342,22 @@ function drawChicken() {
   ctx.restore();
 }
 
-function drawChargeBar() {
+function drawChargeBar(d3) {
   if (st !== 'play') return;
   if (!(charging || grounded)) return;
   if (!charging && charge <= 0) return;
-  const bw = 64, bh = 8;
-  const sx = chick.x - bw / 2;
-  const sy = chick.y - CFG.CHICKEN_R - 22;
+  const bw = d3 ? 76 : 64, bh = d3 ? 11 : 8;
+  let sx = chick.x - bw / 2;
+  let sy = chick.y - CFG.CHICKEN_R - 22;
+  const S3 = d3 ? window.__BAIJI3D__ : null;
+  if (S3 && S3.barScreen) {
+    // 3D 模式下改用投影後的位置，並換回螢幕座標
+    ctx.save();
+    ctx.translate(camX - viewPadX, 0);
+    sx = S3.barScreen.x - bw / 2;
+    sy = S3.barScreen.y - bh;
+    sx += 6;
+  }
   ctx.save();
   roundRect(sx - 1, sy - 1, bw + 2, bh + 2, 5);
   ctx.fillStyle = '#24483c';
@@ -2355,15 +2375,17 @@ function drawChargeBar() {
     ctx.fillRect(sx, sy, bw * t, bh);
     ctx.restore();
   }
+  const lx = (S3 && S3.barScreen) ? S3.barScreen.x + 6 : chick.x;
   if (t >= 1) {
     ctx.fillStyle = '#24483c';
-    roundRect(chick.x - 18, sy - 20, 36, 17, 8); ctx.fill();
+    roundRect(lx - 18, sy - 20, 36, 17, 8); ctx.fill();
     ctx.fillStyle = '#fff8dc';
     ctx.font = 'bold 11px '+UI_FONT;
     ctx.textAlign = 'center';
-    ctx.fillText('蓄滿', chick.x, sy - 7);
+    ctx.fillText('蓄滿', lx, sy - 7);
   }
   ctx.restore();
+  if (S3 && S3.barScreen) ctx.restore();
 }
 
 function sceneBg() {
@@ -2383,7 +2405,7 @@ function syncSceneChrome() {
   if (document.body) document.body.style.background = bg;
   const wrap = document.getElementById('wrap');
   if (wrap) wrap.style.background = bg;
-  if (canvas) canvas.style.background = bg;
+  if (canvas) canvas.style.background = (window.__BAIJI3D__ && window.__BAIJI3D__.ok && !window.__BAIJI3D__.failed) ? 'transparent' : bg;
   const bar = document.getElementById('placeBar');
   if (bar) {
     bar.classList.toggle('dark', !!dark);
@@ -2905,9 +2927,45 @@ function drawTicket(W,H,pad,finished,env) {
   ctx.restore();
 }
 
+// ---- Sculta 3D 場景：成功載入後由 assets/baiji3d.js 畫世界，2D 畫布只疊天氣粒子、蓄力條與 UI ----
+let load3dDone = false;
+function use3D() {
+  const S = window.__BAIJI3D__;
+  const on = !!(S && S.ok && !S.failed);
+  if (!load3dDone && S && (S.ok || S.failed)) {
+    load3dDone = true;
+    const el = document.getElementById('load3d');
+    if (el) { el.classList.add('done'); setTimeout(() => { el.style.display = 'none'; }, 300); }
+    if (S.failed && S.canvas) S.canvas.style.display = 'none';
+    if (on) { canvas.style.background = 'transparent'; }
+  }
+  return on;
+}
+function render3D() {
+  const S = window.__BAIJI3D__;
+  try {
+    return S.render({
+      st, plats, chickX: chick.x, chickY: chick.y, chickR: CFG.CHICKEN_R, vy: chick.vy,
+      grounded, charging, charge, squashT, stretchT,
+      LAND_SQUASH: CFG.LAND_SQUASH, JUMP_STRETCH_S: CFG.JUMP_STRETCH_S,
+      camX: camX + (shakeX || 0), viewPadX, viewW, viewH,
+      weatherPal: weather ? weather.palette : 'earth',
+      tod: todPhase().id,
+      time: performance.now() / 1000
+    }) !== false;
+  } catch (e) {
+    S.failed = true;
+    if (S.canvas) S.canvas.style.display = 'none';
+    canvas.style.background = '';
+    console.warn('[baiji3d] 3D 畫面發生錯誤，改用原本 2D 畫面', e);
+    return false;
+  }
+}
+
 function draw() {
   const W = viewW, H = viewH;
   const pad = safePad();
+  const d3 = use3D() && render3D();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   const sx = canvas.width / W;
@@ -2916,32 +2974,38 @@ function draw() {
   ctx.save();
   if (shakeX || shakeY) ctx.translate(shakeX, shakeY);
   // 天空／星空／柔光／多層雲：只改視覺，不改關卡與物理
-  drawSkyBackdrop(W, H);
-  drawStars(W, H);
-  drawSunOrMoon(W, H);
   const cx = camX - viewPadX;
-  drawSoftClouds(W, H, cx);
-  drawTerrain(W, H, cx);
+  if (!d3) {
+    drawSkyBackdrop(W, H);
+    drawStars(W, H);
+    drawSunOrMoon(W, H);
+    drawSoftClouds(W, H, cx);
+    drawTerrain(W, H, cx);
+  }
   drawPrecip(W, H, 0);
 
   ctx.save();
   ctx.translate(viewPadX - camX, 0);
 
-  for (const p of plats) {
-    if (p.x + p.w < camX - 40 || p.x > camX + camW + 40) continue;
-    drawPlatform(p);
+  if (!d3) {
+    for (const p of plats) {
+      if (p.x + p.w < camX - 40 || p.x > camX + camW + 40) continue;
+      drawPlatform(p);
+    }
   }
 
   drawTrail();
   drawDust();
-  drawChickenShadow();
-  drawChargeGlow();
-  drawChicken();
-  drawChargeBar();
+  if (!d3) {
+    drawChickenShadow();
+    drawChargeGlow();
+    drawChicken();
+  }
+  drawChargeBar(d3);
   ctx.restore();
 
   // 近景剪影，略蓋住畫面底部
-  if (fxQuality !== 'low') {
+  if (fxQuality !== 'low' && !d3) {
     const shift = -((((camX - viewPadX) * 1.1) % 240) + 240) % 240;
     ctx.beginPath();
     ctx.moveTo(shift - 20, H + 4);
@@ -2955,7 +3019,7 @@ function draw() {
     ctx.fill();
   }
   drawWx(W, H);
-  if (fxQuality !== 'low') {
+  if (fxQuality !== 'low' && !d3) {
     const vg = ctx.createRadialGradient(W * 0.5, H * 0.42, Math.min(W, H) * 0.34, W * 0.5, H * 0.5, Math.max(W, H) * 0.72);
     vg.addColorStop(0, 'rgba(16,24,32,0)');
     vg.addColorStop(0.6, 'rgba(16,24,32,0.06)');
@@ -3013,7 +3077,7 @@ function draw() {
     ctx.restore();
   }
   if (st === 'over') {
-    ctx.fillStyle = 'rgba(20,30,40,.45)';
+    ctx.fillStyle = d3 ? 'rgba(60,70,60,.22)' : 'rgba(20,30,40,.45)';
     ctx.fillRect(0, 0, W, H);
     drawTicket(W,H,pad,true,envHud);
   }
