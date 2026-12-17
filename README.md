@@ -19,7 +19,9 @@
 - 鏡頭為斜側上方的透視 2.5D，水平距離判斷與原本一致。月球／火星等天氣以天空色調、光線與材質換色區分。
 - Three.js r170 只放必要檔案在 `vendor/`（`three.module.min.js`、`addons/loaders/GLTFLoader.js`、`addons/utils/BufferGeometryUtils.js`、`LICENSE`），以相對路徑 importmap 載入，GitHub Pages 子路徑可直接使用。
 - 載入期間顯示「載入 3D 場景中…」；若 WebGL 不可用或 `.glb` 載入失敗，會自動退回原本的 2D 畫面，不會黑屏。
-- 重新產生模型：在 `assets/models/` 內執行 `npx -y sculta-3d eval --strict --scene --out X.glb < X.sculta`。玩法、每日種子、天氣物理、畫面、音效與廣告呼叫點都在同一份遊戲文件裡（Ad Placement API 規定廣告標籤與遊戲畫布要在同一份文件）。
+- 重新產生模型：在 `assets/models/` 內執行 `npx -y sculta-3d eval --strict --scene --out X.glb < X.sculta`。
+
+玩法、每日種子、天氣物理、畫面、音效與廣告呼叫點都在同一份遊戲文件裡（Ad Placement API 規定廣告標籤與遊戲畫布要在同一份文件）。
 
 - 邏輯解析度 390×844，實際畫面依高度縮放並橫向延伸。
 - 物理以固定 60 tick 模擬；關卡由台北時間（Asia/Taipei）日期種子決定，同一天同一關。
