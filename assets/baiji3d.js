@@ -1,5 +1,6 @@
 // 白雞跳跳 v0.2 — Sculta 建模 3D 場景（溫暖粉彩、柔和日光）
-// 只負責畫面：每一幀讀取遊戲狀態，擺放 3D 角色、跳台與背景；不改物理、關卡或存檔。
+// 只負責畫面：每一幀讀取遊戲狀態，擺放 3D 角色、跳台、金蛋與背景；不改物理、關卡或存檔。
+// 場景裝飾（樹、房子、花草）一律站在 GROUND_Y 的背景草地上，底座與地面對齊，不再浮空。
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
@@ -71,6 +72,7 @@ scene.add(skyQuad);
 
 // ---- 遠景：起伏的柔和山丘與雲朵 ----
 const hills = new THREE.Group(); scene.add(hills);
+hills.position.y = 3.4;   // 山丘底部埋進背景草地，不再獨自浮在遠方
 const clouds = new THREE.Group(); scene.add(clouds);
 const hillMats = [mat('#b9dca0', 0.95), mat('#a6d190', 0.95), mat('#cfe6b4', 0.95)];
 const cloudMat = new THREE.MeshStandardMaterial({ color: '#fffdf6', roughness: 1, metalness: 0 });
@@ -116,6 +118,8 @@ stars.visible = false;
 const models = { chick: null, plats: {}, decor: {} };
 const platPool = new Map();   // plat id -> { group, style, ... }
 const decorPool = new Map();  // slot -> group
+const frontPool = new Map();  // 草地前緣的小花草
+const nearPool = new Map();   // 畫面最下方的低矮花草
 
 function prep(o) {
   o.traverse(n => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
@@ -215,6 +219,7 @@ function applyTheme(th) {
   sun.color.set(th.sun[0]); sun.intensity = th.sun[1];
   hillMats.forEach((m, i) => m.color.set(th.hills[i]));
   fgGrass.color.set(th.hills[0]); fgGrass2.color.set(th.hills[1]);
+  soilMat.color.set(th.hills[1]).lerp(new THREE.Color('#8b6b4a'), 0.55);
   cloudMat.color.set(th.cloud);
   applyTint(th.tint);
 }
@@ -274,6 +279,91 @@ function makePlat(style) {
   return g;
 }
 const DEPTH = 1.3;
+// 功能平台的專屬配件（粉彩霧面，與原本跳台同一套材質語言）
+const padMat = mat('#f58fae', 0.7), padLidMat = mat('#ffc2d4', 0.6), creamMat = mat('#fff4dc', 0.7);
+const puffMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, metalness: 0 });
+const arrowMat = mat('#8fd0ee', 0.7), crackMat = mat('#7b6347', 0.9), pebbleMat = mat('#bda27a', 0.95);
+const sandMat = new THREE.MeshStandardMaterial({ color: '#ead3a2', roughness: 1, metalness: 0, transparent: true, opacity: 0.72 });
+const padBaseGeo = new THREE.CylinderGeometry(0.34, 0.38, 0.07, 24);
+const padLidGeo = new THREE.CylinderGeometry(0.27, 0.27, 0.04, 24);
+const chevGeo = new THREE.BoxGeometry(0.2, 0.012, 0.05);
+const puffGeo2 = new THREE.SphereGeometry(1, 16, 12);
+const coneGeo = new THREE.ConeGeometry(0.11, 0.22, 12);
+function decorateType(e, type, wU, seed) {
+  const d = new THREE.Group(); e.add(d);
+  e.userData.deco = d; e.userData.type = type;
+  const add = (m) => { m.castShadow = true; m.receiveShadow = true; return m; };
+  if (type === 'spring') {
+    const n = Math.max(1, Math.round(wU / 1.35));
+    const pads = [];
+    for (let i = 0; i < n; i++) {
+      const pg = new THREE.Group();
+      pg.position.set(wU * (i + 0.5) / n, 0, 0);
+      const base = add(new THREE.Mesh(padBaseGeo, padMat)); base.position.y = 0.035;
+      const lid = add(new THREE.Mesh(padLidGeo, padLidMat)); lid.position.y = 0.09;
+      const c1 = new THREE.Mesh(chevGeo, creamMat), c2 = new THREE.Mesh(chevGeo, creamMat);
+      c1.rotation.y = 0.75; c2.rotation.y = -0.75;
+      c1.position.set(-0.07, 0.115, 0.02); c2.position.set(0.07, 0.115, 0.02);
+      pg.add(base, lid, c1, c2); d.add(pg); pads.push(pg);
+    }
+    e.userData.pads = pads;
+  } else if (type === 'moving') {
+    const puffs = [];
+    const n = Math.max(2, Math.round(wU / 0.9));
+    for (let i = 0; i < n; i++) {
+      const p = add(new THREE.Mesh(puffGeo2, puffMat));
+      const r = 0.26 + hash01(seed * 5 + i) * 0.12;
+      p.scale.set(r * 1.3, r * 0.85, r);
+      p.position.set(wU * (i + 0.5) / n, -0.82 - hash01(seed * 7 + i) * 0.1, (hash01(seed * 3 + i) - 0.5) * 0.5);
+      d.add(p); puffs.push(p);
+    }
+    const arr = new THREE.Group();
+    const up = new THREE.Mesh(coneGeo, arrowMat), dn = new THREE.Mesh(coneGeo, arrowMat);
+    up.position.set(0, 0.2, 0); dn.position.set(0, -0.06, 0); dn.rotation.z = Math.PI;
+    arr.add(up, dn); arr.position.set(-0.42, 0.62, 0.35); d.add(arr);
+    e.userData.puffs = puffs; e.userData.arrows = arr;
+  } else if (type === 'fragile') {
+    const sand = new THREE.Mesh(new THREE.BoxGeometry(Math.max(0.3, wU - 0.5), 0.012, 1.05), sandMat);
+    sand.position.set(wU / 2, 0.008, 0); sand.receiveShadow = true; d.add(sand);
+    const cn = Math.max(2, Math.round(wU / 0.7));
+    for (let i = 0; i < cn; i++) {
+      const c = new THREE.Mesh(new THREE.BoxGeometry(0.34 + hash01(seed + i) * 0.22, 0.016, 0.03), crackMat);
+      c.position.set(wU * (i + 0.5) / cn, 0.016, (hash01(seed * 3 + i) - 0.5) * 0.7);
+      c.rotation.y = (hash01(seed * 7 + i) - 0.5) * 1.6;
+      d.add(c);
+    }
+    for (let i = 0; i < 3; i++) {
+      const pb = add(new THREE.Mesh(puffGeo2, pebbleMat));
+      pb.scale.setScalar(0.05 + hash01(seed * 11 + i) * 0.04);
+      pb.position.set(wU * hash01(seed * 13 + i), 0.04, (hash01(seed * 17 + i) - 0.5) * 1.0);
+      d.add(pb);
+    }
+  }
+}
+
+// ---- 金蛋（在兩座跳台之間的弧線上）----
+const eggMat = new THREE.MeshStandardMaterial({ color: '#ffd25a', emissive: '#ffb62e', emissiveIntensity: 0.38, roughness: 0.35, metalness: 0.1 });
+const eggGeo = new THREE.SphereGeometry(0.2, 20, 14);
+const eggShineGeo = new THREE.SphereGeometry(0.05, 10, 8);
+const eggShineMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.85 });
+const eggRingGeo = new THREE.TorusGeometry(0.31, 0.014, 8, 28);
+const eggRingMat = new THREE.MeshBasicMaterial({ color: '#fff1b0', transparent: true, opacity: 0.55 });
+const eggPool = new Map();
+function makeEgg() {
+  const g = new THREE.Group();
+  const m = new THREE.Mesh(eggGeo, eggMat); m.scale.set(0.82, 1.1, 0.82); m.castShadow = true;
+  const sh = new THREE.Mesh(eggShineGeo, eggShineMat); sh.position.set(-0.07, 0.12, 0.13);
+  const ring = new THREE.Mesh(eggRingGeo, eggRingMat);
+  g.add(m, sh, ring); g.userData = { m, ring };
+  return g;
+}
+
+// ---- Fever 光暈 ----
+const auraMat = new THREE.MeshBasicMaterial({ color: '#ffd86b', transparent: true, opacity: 0.2, depthWrite: false });
+const aura = new THREE.Mesh(new THREE.SphereGeometry(0.78, 24, 16), auraMat);
+aura.visible = false; scene.add(aura);
+const auraRing = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.03, 8, 36), new THREE.MeshBasicMaterial({ color: '#fff3b8', transparent: true, opacity: 0.8 }));
+auraRing.visible = false; scene.add(auraRing);
 function layoutPlat(g, wUnits) {
   const { l, m, r, flag } = g.userData;
   const capLen = Math.min(CAP, wUnits * 0.42);
@@ -296,31 +386,80 @@ const fgBand = new THREE.Mesh(new THREE.BoxGeometry(80, 3.2, 3.0), fgGrass);
 fgBand.position.set(0, -14.3, 3.2);
 fgBand.receiveShadow = true;
 fg.add(fgBand);
+fg.visible = false;   // 舊的前景草帶被新的整片草地取代
 const fgTop = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 12), fgGrass2);
 fgTop.scale.set(40, 0.5, 1.6); fgTop.position.set(0, -12.75, 3.2);
 fg.add(fgTop);
 
-// ---- 背景裝飾 ----
+// ---- 背景草地：樹木、房子、花草的底座全部落在這片草地表面 ----
+const GROUND_Y = -11.6;            // 草地表面高度（世界單位）；裝飾物底座 y 一律等於它
+const GROUND_Z0 = 7, GROUND_Z1 = -36;     // 草地一路延伸到畫面最下方，跳台浮在草地上方，掉下去就是掉到草地
+const soilMat = mat('#c9a57a', 0.95);
+const ground = new THREE.Group(); scene.add(ground);
+{
+  const depth = GROUND_Z0 - GROUND_Z1, cz = (GROUND_Z0 + GROUND_Z1) / 2;
+  const top = new THREE.Mesh(new THREE.BoxGeometry(110, 0.5, depth), fgGrass);
+  top.position.set(0, GROUND_Y - 0.25, cz);
+  const soil = new THREE.Mesh(new THREE.BoxGeometry(110, 7, depth), soilMat);
+  soil.position.set(0, GROUND_Y - 0.5 - 3.5, cz);
+  const lip = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 110, 16), fgGrass2);
+  lip.rotation.z = Math.PI / 2; lip.position.set(0, GROUND_Y - 0.28, GROUND_Z0);
+  [top, soil, lip].forEach(m => { m.receiveShadow = true; ground.add(m); });
+}
+const moundPool = new Map();   // 背景緩坡：半埋在草地裡的圓丘，增加起伏但不會漂浮
+const moundGeo = new THREE.SphereGeometry(1, 20, 12);
+const blobMat = new THREE.MeshBasicMaterial({ color: '#4a6a34', transparent: true, opacity: 0.2, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+const blobGeo = new THREE.CircleGeometry(1, 24);
 const DECOR_KINDS = ['tree', 'bush', 'house', 'fence', 'fl_w', 'fl_p', 'tree', 'tuft', 'fl_y', 'bush'];
-function makeDecor(slot) {
+const FRONT_KINDS = ['bush', 'tuft', 'fl_w', 'fl_p', 'fl_y', 'tuft', 'fence', 'fl_p'];
+const NEAR_KINDS = ['tuft', 'fl_w', 'fl_p', 'fl_y', 'tuft', 'fl_p'];
+const BLOB_R = { tree: 1.15, house: 1.3, fence: 1.05, bush: 0.75 };
+function makeDecor(slot, front, near) {
   const g = new THREE.Group();
-  const kind = DECOR_KINDS[Math.floor(hash01(slot * 7 + 3) * DECOR_KINDS.length)];
-  const src = models.decor[kind] || models.decor.bush;
-  const o = src.clone(true);
-  const s = kind === 'tree' ? 1.15 : kind === 'house' ? 1.05 : kind === 'fence' ? 1.15 : 1.35;
-  o.scale.setScalar(s * (0.9 + hash01(slot * 11) * 0.25));
+  const kinds = near ? NEAR_KINDS : front ? FRONT_KINDS : DECOR_KINDS;
+  const kind = kinds[Math.floor(hash01(slot * 7 + 3) * kinds.length)];
+  const srcM = models.decor[kind] || models.decor.bush;
+  const o = srcM.clone(true);
+  const s = (kind === 'tree' ? 1.15 : kind === 'house' ? 1.05 : kind === 'fence' ? 1.15 : 1.35) * (front ? 0.85 : 1);
+  const jitter = 0.9 + hash01(slot * 11) * 0.25;
+  o.scale.setScalar(s * jitter);
   o.rotation.y = (hash01(slot * 5) - 0.5) * 0.6;
   g.add(o);
   // 旁邊再放一點小花草
-  if (kind === 'tree' || kind === 'house' || kind === 'fence') {
+  if (!front && (kind === 'tree' || kind === 'house' || kind === 'fence')) {
     const extra = (models.decor[hash01(slot) > 0.5 ? 'fl_p' : 'tuft'] || models.decor.tuft).clone(true);
     extra.position.set(1.1 + hash01(slot * 3) * 0.4, 0, 0.3);
     extra.scale.setScalar(1.2);
     g.add(extra);
   }
-  g.userData = { kind };
+  // 腳下的柔軟接觸陰影，讓底座和草地黏在一起
+  const blob = new THREE.Mesh(blobGeo, blobMat);
+  blob.rotation.x = -Math.PI / 2; blob.position.y = 0.012;
+  const br = (BLOB_R[kind] || 0.32) * (front ? 0.85 : 1) * jitter;
+  blob.scale.set(br * 1.25, br * 0.9, 1);
+  blob.renderOrder = 1;
+  blob.userData.blob = true;
+  g.add(blob);
+  g.userData = { kind, front: !!front };
   return g;
 }
+
+// ---- 場景驗證用：回報每個裝飾物的最低點與草地高度差 ----
+S.groundY = GROUND_Y;
+S.debugDecor = function () {
+  scene.updateMatrixWorld(true);
+  const out = [];
+  const b = new THREE.Box3();
+  const take = (d, s, row) => {
+    b.makeEmpty();
+    d.children.filter(c => !c.userData.blob).forEach(c => b.expandByObject(c));
+    out.push({ slot: s, row, kind: d.userData.kind, minY: +b.min.y.toFixed(3), x: +d.position.x.toFixed(2), z: +d.position.z.toFixed(2), gap: +(b.min.y - GROUND_Y).toFixed(3) });
+  };
+  for (const [s, d] of decorPool) take(d, s, 'back');
+  for (const [s, d] of frontPool) take(d, s, 'front');
+  for (const [s, d] of nearPool) take(d, s, 'near');
+  return out;
+};
 
 // ---- 每幀更新 ----
 const tmpV = new THREE.Vector3();
@@ -378,37 +517,125 @@ S.render = function (g) {
 
   // ---- 跳台 ----
   const seen = new Set();
+  const tNow = g.time || 0;
   for (const p of g.plats) {
     seen.add(p.id);
     let e = platPool.get(p.id);
+    const type = p.type || 'normal';
     const style = styleFor(p);
-    if (e && e.userData.style !== style) { scene.remove(e); e = null; }
-    if (!e) { e = makePlat(style); platPool.set(p.id, e); scene.add(e); }
+    if (e && (e.userData.style !== style || e.userData.type !== type)) { scene.remove(e); e = null; }
+    if (!e) { e = makePlat(style); decorateType(e, type, p.w / P, p.id); platPool.set(p.id, e); scene.add(e); }
     const wU = p.w / P;
     layoutPlat(e, wU);
-    e.position.set(p.x / P, -p.y / P, 0);
-    e.visible = true;
+    let px = p.x / P, py = -p.y / P, rz = 0, vis = true;
+    const u = e.userData;
+    if (type === 'spring') {
+      const b = p.bounceT > 0 ? Math.sin((1 - p.bounceT / 0.32) * Math.PI) : 0;
+      const idle = 0.04 * Math.sin(tNow * 3 + p.id);
+      u.pads.forEach((pg, i) => { pg.scale.set(1 + 0.12 * b, 1 - 0.55 * b + idle, 1 + 0.12 * b); });
+    } else if (type === 'moving') {
+      u.puffs.forEach((pf, i) => { pf.position.y = -0.82 + 0.05 * Math.sin(tNow * 2.2 + i * 1.7); });
+      u.arrows.position.y = 0.62 + 0.06 * Math.sin(tNow * 3);
+    } else if (type === 'fragile') {
+      if (p.gone) {
+        const ft = p.fallT || 0;
+        py -= ft * ft * 15; rz = ft * 1.1; px += ft * 0.25;
+        vis = ft < 1.4;
+      } else if (p.crumbleT > 0) {
+        const k = 1 - p.crumbleT / (p.crumbleMax || 0.42);
+        px += Math.sin(tNow * 85) * 0.03 * (0.4 + k);
+        py += Math.sin(tNow * 63) * 0.015 * (0.4 + k);
+      }
+    }
+    e.position.set(px, py, 0);
+    e.rotation.z = rz;
+    e.visible = vis;
   }
   for (const [id, e] of platPool) if (!seen.has(id)) { scene.remove(e); platPool.delete(id); }
 
-  // ---- 背景裝飾：固定在世界座標的稀疏排列，位於跳台後方 ----
+  // ---- 金蛋 ----
+  const eSeen = new Set();
+  for (const p of g.plats) {
+    if (!p.eggs) continue;
+    for (let i = 0; i < p.eggs.length; i++) {
+      const eg = p.eggs[i];
+      if (eg.got) continue;
+      const key = p.id * 8 + i;
+      eSeen.add(key);
+      let m = eggPool.get(key);
+      if (!m) { m = makeEgg(); eggPool.set(key, m); scene.add(m); }
+      m.position.set(eg.x / P, -eg.y / P + 0.07 * Math.sin(tNow * 3.2 + key), 0);
+      m.rotation.y = tNow * 2.4 + key;
+      const ring = m.userData.ring; ring.rotation.x = Math.PI / 2 + 0.5 * Math.sin(tNow * 2 + key); ring.rotation.y = tNow * 1.6;
+      const pulse = 1 + 0.08 * Math.sin(tNow * 5 + key);
+      m.scale.setScalar(pulse);
+    }
+  }
+  for (const [k, m] of eggPool) if (!eSeen.has(k)) { scene.remove(m); eggPool.delete(k); }
+
+  // ---- 背景裝飾：固定在世界座標的稀疏排列，站在背景草地上（底座 y = GROUND_Y）----
+  ground.position.x = tx;
   const SLOT = 4.2;
   const x0 = Math.floor((camLeftLogical / P - 6) / SLOT), x1 = Math.ceil((camLeftLogical + viewW) / P / SLOT) + 2;
   const dSeen = new Set();
   for (let s = x0; s <= x1; s++) {
     dSeen.add(s);
     let d = decorPool.get(s);
-    if (!d) { d = makeDecor(s + 1000); decorPool.set(s, d); scene.add(d); }
+    if (!d) { d = makeDecor(s + 1000, false); decorPool.set(s, d); scene.add(d); }
     const wx = s * SLOT + hash01(s * 23 + 1) * 1.6;
-    d.position.set(wx, -11.0, -6.5 - hash01(s * 29) * 1.5);
+    d.position.set(wx, GROUND_Y, -4.4 - hash01(s * 29) * 3.2);
   }
   for (const [s, d] of decorPool) if (!dSeen.has(s)) { scene.remove(d); decorPool.delete(s); }
+  const FS = 2.6;
+  const f0 = Math.floor((camLeftLogical / P - 4) / FS), f1 = Math.ceil((camLeftLogical + viewW) / P / FS) + 1;
+  const fSeen = new Set();
+  for (let s = f0; s <= f1; s++) {
+    fSeen.add(s);
+    let d = frontPool.get(s);
+    if (!d) { d = makeDecor(s * 3 + 5000, true); frontPool.set(s, d); scene.add(d); }
+    d.position.set(s * FS + hash01(s * 41 + 7) * 1.4, GROUND_Y, -3.0 - hash01(s * 43) * 0.7);
+  }
+  for (const [s, d] of frontPool) if (!fSeen.has(s)) { scene.remove(d); frontPool.delete(s); }
+  const NS = 1.7;
+  const n0 = Math.floor((camLeftLogical / P - 4) / NS), n1 = Math.ceil((camLeftLogical + viewW) / P / NS) + 1;
+  const nSeen = new Set();
+  for (let s = n0; s <= n1; s++) {
+    nSeen.add(s);
+    let d = nearPool.get(s);
+    if (!d) { d = makeDecor(s * 5 + 9000, true, true); nearPool.set(s, d); scene.add(d); }
+    d.position.set(s * NS + hash01(s * 71 + 3) * 1.2, GROUND_Y, 1.2 + hash01(s * 73) * 2.6);
+  }
+  for (const [s, d] of nearPool) if (!nSeen.has(s)) { scene.remove(d); nearPool.delete(s); }
+  const MS = 9;
+  const m0 = Math.floor((camLeftLogical / P - 14) / MS), m1 = Math.ceil((camLeftLogical + viewW) / P / MS) + 2;
+  const mSeen = new Set();
+  for (let s = m0; s <= m1; s++) {
+    mSeen.add(s);
+    let m = moundPool.get(s);
+    if (!m) {
+      m = new THREE.Mesh(moundGeo, hillMats[Math.abs(s) % 3]);
+      const h = hash01(s * 53 + 9);
+      m.scale.set(2.6 + h * 2.2, 0.9 + hash01(s * 59) * 0.7, 2.0 + h * 1.6);
+      m.receiveShadow = true;
+      moundPool.set(s, m); scene.add(m);
+    }
+    m.position.set(s * MS + hash01(s * 61) * 3, GROUND_Y - 0.15, -11.5 - hash01(s * 67) * 9);
+  }
+  for (const [s, m] of moundPool) if (!mSeen.has(s)) { scene.remove(m); moundPool.delete(s); }
 
   // ---- 白雞 ----
   const ck = models.chick, parts = models.chickParts;
   const feetY = g.chickY + g.chickR;
   ck.visible = g.st !== 'over' || true;
   ck.position.set(g.chickX / P, -feetY / P, 0);
+  aura.visible = auraRing.visible = !!g.fever;
+  if (g.fever) {
+    const pz = 1 + 0.07 * Math.sin((g.time || 0) * 9);
+    aura.position.set(g.chickX / P, -feetY / P + 0.55, 0); aura.scale.setScalar(pz);
+    auraRing.position.copy(aura.position); auraRing.rotation.set(Math.PI / 2 + 0.4, (g.time || 0) * 3, 0);
+    auraMat.opacity = 0.16 + 0.08 * Math.sin((g.time || 0) * 7);
+  }
+  hemi.intensity = (curTheme ? curTheme.hemi[2] : 1.25) + (g.fever ? 0.3 : 0);
   const landSq = g.squashT > 0 ? 0.30 * (g.squashT / g.LAND_SQUASH) : 0;
   const chargeSq = g.charging ? 0.40 * g.charge : 0;
   const stretch = g.stretchT > 0 ? 0.36 * (g.stretchT / g.JUMP_STRETCH_S) : 0;
@@ -451,7 +678,12 @@ S.render = function (g) {
   return true;
 };
 
-S.scene = scene; S.camera = camera;
+S.toCss = function (x, y) {
+  const r = S.canvas.getBoundingClientRect();
+  tmpV.set(x / P, -y / P, 0).project(camera);
+  return { x: r.left + (tmpV.x + 1) / 2 * r.width, y: r.top + (1 - tmpV.y) / 2 * r.height };
+};
+S.scene = scene; S.camera = camera; S.models = models; S.THREE = THREE;
 try {
   initRenderer();
   loadAll().catch(err => { S.failed = true; console.warn('[baiji3d] 模型載入失敗，改用原本 2D 畫面', err); });

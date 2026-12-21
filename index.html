@@ -5,115 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="format-detection" content="telephone=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#bfe3f2">
 <link rel="icon" href="data:,">
 <link rel="preload" as="image" href="assets/bg/sky.webp">
 <link rel="preload" as="image" href="assets/bg/far.webp">
 <link rel="preload" as="image" href="assets/bg/mid.webp">
 <title>白雞跳跳 v0.2</title>
-<style>
-  html,body{
-    margin:0;width:100%;height:100%;height:100dvh;background:#9ad8f5;overflow:hidden;
-    font-family:"PingFang TC","Noto Sans CJK TC","Noto Sans CJK","Noto Sans TC","Noto Sans","Microsoft JhengHei",sans-serif;
-    touch-action:none;user-select:none;-webkit-user-select:none;
-    -webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;
-    overscroll-behavior:none;position:fixed;inset:0;
-  }
-  #wrap{position:fixed;inset:0;width:100%;height:100%;height:100dvh;background:#9ad8f5;}
-  canvas{display:block;width:100%;height:100%;touch-action:none;background:#9ad8f5;}
-  #gl{background:#bfe3f2;}
-  #load3d{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;pointer-events:none;
-    padding:10px 18px;border-radius:18px;background:#fff9e5;color:#24483c;font-weight:700;font-size:14px;
-    border:1.5px solid #24483c;box-shadow:0 3px 0 #24483c;transition:opacity .25s;}
-  #load3d.done{opacity:0;}
-  #topBtns{
-    position:fixed;top:calc(12px + env(safe-area-inset-top,0px));
-    right:calc(12px + env(safe-area-inset-right,0px));z-index:5;
-    display:flex;gap:8px;
-  }
-  #vibBtn,#muteBtn{
-    border:0;border-radius:16px;padding:8px 12px;font-size:13px;line-height:1.2;
-    background:rgba(255,255,255,.88);color:#1d2a33;box-shadow:0 1px 4px rgba(0,0,0,.15);
-    font-family:inherit;touch-action:manipulation;-webkit-user-select:none;user-select:none;
-  }
-  #vibBtn[aria-pressed="false"],#muteBtn[aria-pressed="false"]{background:rgba(0,0,0,.35);color:#fff;}
-  #hint{display:none;}
-  #placeBar{
-    position:fixed;left:0;right:0;z-index:5;
-    bottom:calc(10px + env(safe-area-inset-bottom,0px));
-    display:none;flex-direction:column;align-items:center;gap:5px;
-    padding:0 16px;text-align:center;font-family:inherit;pointer-events:none;
-  }
-  #placeBar.visible{display:flex;}
-  #placeBar .placeDate{
-    font-size:13px;line-height:1.3;color:#1d2a33;
-    background:rgba(255,255,255,.88);border-radius:12px;padding:4px 10px;
-    box-shadow:0 1px 3px rgba(0,0,0,.12);
-  }
-  #placeBar .placeNote{font-size:12px;color:#1d2a33;text-shadow:0 1px 0 rgba(255,255,255,.5);}
-  #placeBar .privacy,#placeBar .placeMsg{
-    font-size:10px;line-height:1.4;max-width:340px;color:#3a4a55;
-  }
-  #locBtn{
-    pointer-events:auto;touch-action:manipulation;-webkit-user-select:none;user-select:none;
-    border:0;border-radius:16px;padding:8px 14px;font-size:14px;line-height:1.2;
-    font-family:inherit;background:rgba(255,255,255,.92);color:#1d2a33;
-    box-shadow:0 1px 4px rgba(0,0,0,.15);
-  }
-  #locBtn:disabled{opacity:.7;}
-  #placeBar.dark .placeDate,#placeBar.dark #locBtn{background:rgba(16,20,28,.82);color:#f2f5f8;}
-  #placeBar.dark .placeNote,#placeBar.dark .privacy,#placeBar.dark .placeMsg{
-    color:#e8eef4;text-shadow:0 1px 2px rgba(0,0,0,.55);
-  }
-  #safeProbe{
-    position:fixed;pointer-events:none;visibility:hidden;
-    top:env(safe-area-inset-top,0px);left:env(safe-area-inset-left,0px);
-    right:env(safe-area-inset-right,0px);bottom:env(safe-area-inset-bottom,0px);
-  }
-  #adContinueBtn{
-    display:none;position:fixed;z-index:8;left:50%;transform:translateX(-50%);
-    bottom:calc(16px + env(safe-area-inset-bottom,0px));
-    border:0;border-radius:18px;padding:12px 18px;font-size:15px;line-height:1.3;
-    font-family:inherit;background:#1d2a33;color:#fff;
-    box-shadow:0 2px 8px rgba(0,0,0,.25);
-    touch-action:manipulation;-webkit-user-select:none;user-select:none;
-    max-width:calc(100% - 32px);
-  }
-  #adContinueBtn.visible{display:block;}
-  #adFake{
-    display:none;position:fixed;inset:0;z-index:30;
-    background:rgba(10,14,20,.94);color:#f4f7fa;
-    flex-direction:column;align-items:center;justify-content:center;gap:14px;
-    padding:24px;text-align:center;font-family:inherit;
-  }
-  #adFake.visible{display:flex;}
-  #adFake .adFakeTitle{font-size:22px;font-weight:700;}
-  #adFake .adFakeNote{font-size:14px;line-height:1.5;max-width:320px;color:#c9d3db;}
-  #adFake .adFakeActions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;}
-  #adFake button{
-    border:0;border-radius:16px;padding:10px 16px;font-size:15px;font-family:inherit;
-    background:#fff;color:#1d2a33;touch-action:manipulation;
-  }
-  #adFake button.secondary{background:rgba(255,255,255,.16);color:#fff;}
-  #vibBtn,#muteBtn,#locBtn,#adContinueBtn{
-    border:1.5px solid #24483c;background:#fff9e7;color:#24483c;
-    border-radius:20px;box-shadow:0 3px 0 #24483c;font-weight:700;
-  }
-  #vibBtn[aria-pressed="false"],#muteBtn[aria-pressed="false"]{background:#314c42;color:#fff9e7;}
-  #placeBar.visible{width:fit-content;max-width:calc(100% - 32px);box-sizing:border-box;
-    margin:auto;padding:9px 16px;background:#fffaea;border:1px solid #526e5c;
-    border-radius:16px;gap:3px;}
-  #placeBar.dark{background:#243f38;}
-  #placeBar .placeDate,#placeBar.dark .placeDate{background:transparent;box-shadow:none;font-weight:700;}
-  #placeBar .placeMsg:empty{display:none;}
-  #locBtn{margin:2px 0 4px;padding:6px 15px;}
-  @media(max-height:540px){
-    #placeBar.visible{display:grid;grid-template-columns:auto auto;column-gap:10px;padding:4px 12px;}
-    #placeBar .privacy,#placeBar .placeMsg{grid-column:1/-1;}
-    #locBtn{grid-column:2;grid-row:1/3;}
-  }
-
-  html.promo #topBtns,html.promo #placeBar,html.promo #hint,html.promo #muteBtn,html.promo #vibBtn{display:none !important;}
-</style>
+<link rel="stylesheet" href="assets/ui.css">
 </head>
 <body>
 <div id="wrap"><canvas id="c" width="390" height="844"></canvas></div>
@@ -122,18 +21,24 @@
 { "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/addons/" } }
 </script>
 <script type="module" src="./assets/baiji3d.js"></script>
-<div id="topBtns">
-  <button type="button" id="muteBtn" aria-pressed="true">聲音 開</button>
-  <button type="button" id="vibBtn" aria-pressed="true">震動 開</button>
-</div>
-<div id="placeBar">
-  <div class="placeDate" id="placeDate"></div>
-  <div class="placeNote">今日關卡依台灣時間更新</div>
-  <button type="button" id="locBtn">顯示我的位置</button>
-  <div class="privacy">位置只在你點選後於裝置上查詢城市名，不會上傳或儲存。</div>
-  <div class="placeMsg" id="placeMsg"></div>
-</div>
-<div id="hint"></div>
+<div id="feverEdge"></div>
+<div id="hud" hidden><div class="chip"><b id="hudTitle">白雞跳跳</b><span id="hudSub"></span></div></div>
+<div id="wxChip" hidden></div>
+<div id="feverChip" hidden>FEVER</div>
+<div class="btns"><button type="button" id="muteBtn" aria-pressed="true">聲音 開</button><button type="button" id="pauseBtn" hidden>暫停</button></div>
+<div id="count" hidden></div>
+<div id="toast" hidden></div>
+<div id="floaters"></div>
+<div id="hint" style="display:none"></div>
+<div id="sheet"><div class="card">
+  <h2 id="resTitle"></h2><div class="stars" id="resStars"></div><p id="resBody"></p>
+  <div class="row"><button class="pri" id="btnRetry" type="button">馬上重來</button><button class="sec" id="btnNext" type="button">下一關</button></div>
+  <div class="row"><button class="sec" id="vibBtn" type="button" aria-pressed="true">震動 開</button><button class="sec" id="btnMenu" type="button">關卡選單</button></div>
+</div></div>
+<div id="mapTop"><div class="mt">白雞跳跳</div><div class="mr"><span class="star"><i>★</i><span id="mapStars">0</span><span style="font-weight:700;color:#a08a70" id="mapStarsMax">/24</span></span><button id="mapMute" type="button">聲音 開</button></div></div>
+<div id="lvPop"><div class="pc"><button class="px" id="popClose" type="button" aria-label="關閉">✕</button><div class="ph"><div class="pn" id="popNum">1</div><div><div class="pk" id="popKicker">第 1 關</div><h2 id="popTitle"></h2></div><div class="ps" id="popStars"></div></div><div class="pg" id="popGoal"></div><p class="pt" id="popTip"></p><button class="go" id="popStart" type="button">開始挑戰</button></div></div>
+<div id="mapToast" hidden></div>
+<div id="menu"><div class="mapwrap" id="mapWrap"><div id="mapNodes" class="nodes"></div></div></div>
 <div id="safeProbe" aria-hidden="true"></div>
 <button type="button" id="adContinueBtn">看廣告接續目前分數</button>
 <div id="adFake" aria-live="polite">
@@ -145,6 +50,7 @@
     <button type="button" id="adFakeClose">關閉</button>
   </div>
 </div>
+<script src="assets/levelmap.js"></script>
 <script>
 /* ============================================================
    白雞跳跳 v0.2  — 難度與手感參數（調這裡即可）
@@ -186,7 +92,7 @@ const CFG = {
   PLAT_Y_MAX: 640,
   START_W: 250,
   START_Y: 580,
-  DEATH_Y: 920,
+  DEATH_Y: 770,       // 掉到草地面（約 y=742）下方一點就算失敗
   LOOKAHEAD: 8,
   // 間距：與同高飛距對齊（下落重力 1.8 倍後，短跳約 104px，滿蓄約 195px）
   GAP_SHORT: [70, 92],
@@ -218,6 +124,14 @@ const CFG = {
   RAIN_VTERM: 9,      // m/s，雨滴終端速度量級
   SNOW_VTERM: 1,      // m/s，雪花終端速度量級
   WX_PARTICLES: 90,   // 雨／雪／風線基準顆數（實際數量隨 FX 品質縮放）
+  // ---- 豐富度機制 ----
+  SPRING_BOOST: 1.16,   // 彈簧平台：從上面起跳的初速倍率（飛更高更遠，下一台是長距離缺口）
+  MOVE_AMP: 22,         // 移動平台：上下擺動幅度（像素）
+  MOVE_PERIOD: 2.6,     // 移動平台：擺動週期（秒）
+  CRUMBLE_S: 0.45,      // 易碎平台：落地後多久碎裂（碎裂時會用當下蓄力自動起跳）
+  EGG_R: 34,            // 金蛋吃到的距離
+  FEVER_AT: 3,          // 連續完美落點幾次進入 Fever
+  PERFECT_FRAC: 0.22,   // 完美落點：落在平台中線 ±22% 寬度內
   GAP_REACH: 0.86,    // 用最大飛距的這一比例當長缺口上限，保證可過
   GAP_SHORT_REACH: 0.82, // 短缺口相對於最小跳飛距
   ICE_WIDTH_MUL: 1.25,
@@ -234,7 +148,7 @@ const CFG = {
   ADS_CLIENT: '',             // 日後填入 'ca-pub-xxxxxxxxxxxxxxxx'，不要預填真實或假的 id
   ADS_INTERSTITIAL_EVERY: 3,  // 每完成 N 局、下一次倒數前插一次 interstitial（type: next）
   ADS_FAKE_MS: 1400,          // ?fakead=1 模擬廣告的最短顯示毫秒
-  // ---- 天氣視覺（質感對齊 iPhone 天氣 App／動態桌布；不影響物理與公平性）----
+  // ---- 天氣視覺（柔和粉彩質感；不影響物理與公平性）----
   FX_QUALITY: 'auto',     // auto | high | medium | low；也可 ?fx=low
   FX_MAX_DPR_HIGH: 2.5,
   FX_MAX_DPR_LOW: 1.5,
@@ -572,10 +486,11 @@ function envAt(x) {
 }
 
 // 為保持跳高，初速依 v=√(2gh) 隨 √g 縮放（h 固定時 v ∝ √g）
+let boostNow = 1;   // 彈簧平台起跳加成；只在算起跳／算缺口時暫時改成 SPRING_BOOST
 function jumpSpeed(charge) {
   const t = Math.max(0, Math.min(1, charge));
   const base = CFG.JUMP_VY_MIN + t * (CFG.JUMP_VY_MAX - CFG.JUMP_VY_MIN);
-  return base * Math.sqrt(weather.gMul);
+  return base * Math.sqrt(weather.gMul) * boostNow;
 }
 
 // 空氣動力學：a_drag = −(½ C_d A / m) ρ |v_rel| v_rel
@@ -604,7 +519,7 @@ function applyAirTo(s, dt) {
   }
 }
 
-function simJumpTo(charge, x0, y0, vx0, platY) {
+function simJumpTo(charge, x0, y0, vx0, platY, trace) {
   const s = { x: x0, y: y0, vx: vx0, vy: -jumpSpeed(charge) };
   let prevY = s.y;
   const dt = CFG.TICK;
@@ -624,6 +539,7 @@ function simJumpTo(charge, x0, y0, vx0, platY) {
     }
     s.y = newY;
     prevY = s.y;
+    if (trace && i % 3 === 0) trace.push({ x: s.x, y: s.y });
     if (s.y > CFG.DEATH_Y) break;
   }
   return { x: s.x, y: s.y, landed: false, peak: peak, steps: 0, vx: s.vx };
@@ -634,7 +550,12 @@ function jumpReach(charge, y0, platY, x0) {
   return r.x - x0;
 }
 
+// 前一座是彈簧台時，缺口與可達性都用加成後的起跳速度計算
 function fitGap(kind, rawGap, prev, nextY) {
+  boostNow = prev && prev.type === 'spring' ? CFG.SPRING_BOOST : 1;
+  try { return fitGapRaw(kind, rawGap, prev, nextY); } finally { boostNow = 1; }
+}
+function fitGapRaw(kind, rawGap, prev, nextY) {
   const x0 = prev.x + prev.w - 8;
   const y0 = prev.y - CFG.CHICKEN_R;
   let r0 = jumpReach(0, y0, nextY, x0);
@@ -665,7 +586,13 @@ function fitGap(kind, rawGap, prev, nextY) {
   return Math.max(28, gap);
 }
 
-function canLandOn(prev, next) {
+function canLandOn(prev, next, inset) {
+  boostNow = prev && prev.type === 'spring' ? CFG.SPRING_BOOST : 1;
+  try { return canLandOnRaw(prev, next, inset); } finally { boostNow = 1; }
+}
+// inset：落點要離平台邊緣至少幾 px（預設 -8，即容許剛好壓在邊上）；生成時用正值，逆風大的天氣才不會出現「蓄滿反而飛不到」的邊緣台
+function canLandOnRaw(prev, next, inset) {
+  const tol = inset == null ? 8 : -inset;
   const y0 = prev.y - CFG.CHICKEN_R;
   const tries = [0, 0.12, 0.25, 0.4, 0.55, 0.7, 0.85, 1];
   const takeoffs = [prev.x + prev.w - 8];
@@ -676,7 +603,7 @@ function canLandOn(prev, next) {
     const x0 = Math.max(prev.x + 8, takeoffs[t]);
     for (let i = 0; i < tries.length; i++) {
       const r = simJumpTo(tries[i], x0, y0, CFG.RUN_SPEED, next.y);
-      if (r.landed && r.x + 8 >= next.x && r.x - 8 <= next.x + next.w) {
+      if (r.landed && r.x + tol >= next.x && r.x - tol <= next.x + next.w) {
         return { ok: true, charge: tries[i], takeoffX: x0, landX: r.x };
       }
     }
@@ -688,8 +615,8 @@ function canLandOn(prev, next) {
     for (let k = 0; k < 10; k++) {
       const midc = (lo + hi) / 2;
       const r = simJumpTo(midc, x0, y0, CFG.RUN_SPEED, next.y);
-      if (r.landed && r.x + 8 >= next.x && r.x - 8 <= next.x + next.w) { ok = r; ok.charge = midc; break; }
-      if (!r.landed || r.x + 8 < next.x) lo = midc;
+      if (r.landed && r.x + tol >= next.x && r.x - tol <= next.x + next.w) { ok = r; ok.charge = midc; break; }
+      if (!r.landed || r.x + tol < next.x) lo = midc;
       else hi = midc;
     }
     if (ok) return { ok: true, charge: ok.charge, takeoffX: x0, landX: ok.x };
@@ -1400,6 +1327,8 @@ function randRange(a, b) { return a + rnd() * (b - a); }
 function randInt(a, b) { return Math.floor(randRange(a, b + 1)); }
 
 let st, chick, plats, score, best, tOver, camX, camLook;
+let paused = false, combo = 0, perfectN = 0, eggsGot = 0, bonusPts = 0, bestCombo = 0, feverOn = false, platT = 0;
+let curSeed = SEED0, runMode = 'level', runLevel = null;
 let charging, charge, chargedFull, grounded, onPlatId;
 let lastScoredId, nextPlatId, lastJump;
 let lastSafePlatId, lastSafePlatSnap;
@@ -1419,7 +1348,7 @@ function syncVibUi() {
   vibBtn.textContent = vibrateOn ? '震動 開' : '震動 關';
   hintEl.textContent = VIBRATE_HARDWARE
     ? '支援裝置震動（無法調整強弱，僅能開關；關閉時畫面也不抖）'
-    : '此裝置不支援震動（例如 iPhone），已改用畫面抖動；可一併關閉';
+    : '此裝置不支援震動，已改用畫面抖動；可一併關閉';
   vibBtn.title = hintEl.textContent;
   vibBtn.setAttribute('aria-description',hintEl.textContent);
 }
@@ -1578,7 +1507,9 @@ function haptic(kind) {
   hapticLog = hapticLog || [];
   hapticLog.push({ kind, vibrateOn, hardware: VIBRATE_HARDWARE });
   if (!vibrateOn) return;
+  const activated = !navigator.userActivation || navigator.userActivation.hasBeenActive;   // 還沒點過畫面時瀏覽器會擋震動
   if (VIBRATE_HARDWARE) {
+    if (!activated) return;
     const patterns = { full: [18], jump: [12], score: [8], hit: [30, 40, 30], count: [12] };
     try { navigator.vibrate(patterns[kind] || 10); } catch (e) {}
   } else if (kind !== 'count') {
@@ -1592,12 +1523,13 @@ function canStartCharge() {
 }
 
 function reset() {
-  rngState = SEED0;
+  rngState = curSeed;
   chick = { x: 80, y: CFG.START_Y - CFG.CHICKEN_R, vy: 0, vx: CFG.RUN_SPEED };
   plats = [];
   nextPlatId = 1;
-  plats.push({ id: nextPlatId++, x: 0, y: CFG.START_Y, w: startPlatformWidth() });
+  plats.push({ id: nextPlatId++, x: 0, y: CFG.START_Y, by: CFG.START_Y, w: startPlatformWidth(), type: 'normal' });
   score = 0;
+  combo = 0; perfectN = 0; eggsGot = 0; bonusPts = 0; bestCombo = 0; feverOn = false; platT = 0; paused = false;
   tOver = 0;
   camX = 0;
   camLook = 0;
@@ -1770,6 +1702,45 @@ function isRampPlat(platId) {
   return platId <= (CFG.RAMP_PLATFORMS || 0);
 }
 
+// 關卡功能平台配置（null＝一般平台）：{spring, moving, fragile, egg} 各為出現機率
+let levelFeat = null;
+function pickType(prev, kind, nextId) {
+  const F = levelFeat;
+  const pt = prev.type || 'normal';
+  if (!F || nextId < 4 || pt !== 'normal') return 'normal';
+  const sp = F.spring || 0, mv = F.moving || 0, fr = F.fragile || 0;
+  if (sp + mv + fr <= 0) return 'normal';
+  const r = rnd();
+  if (r < sp) return 'spring';
+  if (kind !== 'short' && kind !== 'mid') return 'normal';
+  if (r < sp + mv) return 'moving';
+  if (r < sp + mv + fr && !isRampPlat(nextId)) return 'fragile';   // 暖身台較長，易碎台只在暖身之後出現
+  return 'normal';
+}
+// 沿著「剛好落在正中央」的跳躍弧線放 3 顆金蛋：吃得到金蛋 ≈ 跳出完美落點
+function makeEggs(prev, next) {
+  const x0 = prev.x + prev.w - 8, y0 = prev.y - CFG.CHICKEN_R;
+  const target = next.x + next.w * 0.5;
+  boostNow = prev.type === 'spring' ? CFG.SPRING_BOOST : 1;
+  let lo = 0, hi = 1, tr = null;
+  try {
+    for (let k = 0; k < 14; k++) {
+      const mid = (lo + hi) / 2;
+      const t = [];
+      const r = simJumpTo(mid, x0, y0, CFG.RUN_SPEED, next.y, t);
+      if (!r.landed || r.x < target) lo = mid; else { hi = mid; }
+    }
+    const t = [];
+    const r = simJumpTo(hi, x0, y0, CFG.RUN_SPEED, next.y, t);
+    if (!r.landed) return null;
+    tr = t;
+  } finally { boostNow = 1; }
+  if (!tr || tr.length < 5) return null;
+  const pick = [0.28, 0.5, 0.72].map(u => tr[Math.min(tr.length - 1, Math.floor(tr.length * u))]);
+  const out = pick.filter(p => p.y > 90).map(p => ({ x: p.x, y: p.y, got: false }));   // 太高的弧線會跑出畫面，不放
+  return out.length ? out : null;
+}
+
 function ensurePlats() {
   while (plats.length && plats[0].x + plats[0].w < camX - 80) plats.shift();
   while (plats.length < CFG.LOOKAHEAD) {
@@ -1777,6 +1748,9 @@ function ensurePlats() {
     const late = prev.id > 8;
     const nextId = prev.id + 1;
     const t = rampT(nextId);
+    const prevBy = prev.by != null ? prev.by : prev.y;     // 移動平台以基準高度算缺口
+    const prevT = prev.type || 'normal';
+    const prevP = { x: prev.x, w: prev.w, y: prevBy, type: prevT };
     let gap, w, y, kind;
     if (isRampPlat(nextId)) {
       // 前 RAMP_PLATFORMS 台：長度保證能反應＋蓄滿，缺口與高低差由小漸增
@@ -1797,7 +1771,7 @@ function ensurePlats() {
       else if (kind === 'long') { dyLo = 0; dyHi = CFG.STEP_DOWN[1] * 0.4; }
       const lo = lerpNum(-easy, dyLo, t);
       const hi = lerpNum(easy, dyHi, t);
-      y = prev.y + randRange(Math.min(lo, hi), Math.max(lo, hi));
+      y = prevBy + randRange(Math.min(lo, hi), Math.max(lo, hi));
     } else {
       kind = pickKind(prev.id - 1);
       if (kind === 'short') {
@@ -1805,37 +1779,65 @@ function ensurePlats() {
         w = late && rnd() < 0.45
           ? randRange(CFG.WIDTH_NARROW[0], CFG.WIDTH_NARROW[1])
           : randRange(CFG.WIDTH_SAFE[0], CFG.WIDTH_SAFE[1]);
-        y = prev.y + randRange(-12, 12);
+        y = prevBy + randRange(-12, 12);
       } else if (kind === 'mid') {
         gap = randRange(CFG.GAP_MID[0], CFG.GAP_MID[1]);
         w = randRange(CFG.WIDTH_SAFE[0], CFG.WIDTH_SAFE[1]);
-        y = prev.y + (rnd() < 0.5 ? randRange(-20, 20) : 0);
+        y = prevBy + (rnd() < 0.5 ? randRange(-20, 20) : 0);
       } else if (kind === 'long') {
         gap = randRange(CFG.GAP_LONG[0], CFG.GAP_LONG[1]);
         w = randRange(CFG.WIDTH_SAFE[0], CFG.WIDTH_SAFE[1] + 20);
-        y = prev.y + randRange(0, CFG.STEP_DOWN[1] * 0.4);
+        y = prevBy + randRange(0, CFG.STEP_DOWN[1] * 0.4);
       } else {
         gap = randRange(CFG.GAP_MID[0] - 16, CFG.GAP_MID[1] - 10);
         w = randRange(CFG.WIDTH_SAFE[0], CFG.WIDTH_SAFE[1]);
-        y = prev.y - randRange(CFG.STEP_UP[0], CFG.STEP_UP[1]);
+        y = prevBy - randRange(CFG.STEP_UP[0], CFG.STEP_UP[1]);
       }
     }
-    y = Math.max(CFG.PLAT_Y_MIN, Math.min(CFG.PLAT_Y_MAX, y));
-    gap = fitGap(kind, gap, prev, y);
+    // 前一座是功能平台時，下一座要配合它的起跳特性
+    let type = 'normal';
+    if (prevT === 'spring') {
+      kind = 'long';   // 彈簧加成後飛得遠：接長距離缺口，略高或持平
+      gap = randRange(CFG.GAP_LONG[0], CFG.GAP_LONG[1]);
+      w = randRange(CFG.WIDTH_SAFE[0], CFG.WIDTH_SAFE[1] + 20);
+      y = prevBy + randRange(-60, 8);
+    } else if (prevT === 'fragile') {
+      kind = 'short';  // 易碎台會在 CRUMBLE_S 內把白雞彈走：下一座近一點、用短蓄力就到
+      gap = randRange(CFG.GAP_SHORT[0], CFG.GAP_SHORT[1]);
+      w = randRange(CFG.WIDTH_SAFE[0], CFG.WIDTH_SAFE[1]);
+      y = prevBy + randRange(-12, 12);
+    } else {
+      if (prevT === 'moving' && kind === 'long') { kind = 'mid'; gap = randRange(CFG.GAP_MID[0], CFG.GAP_MID[1]); }
+      type = pickType(prevP, kind, nextId);
+    }
+    if (type === 'moving') y = Math.max(CFG.PLAT_Y_MIN + CFG.MOVE_AMP, Math.min(CFG.PLAT_Y_MAX - CFG.MOVE_AMP, y));
+    else y = Math.max(CFG.PLAT_Y_MIN, Math.min(CFG.PLAT_Y_MAX, y));
+    if (type === 'spring') w = Math.max(w, 160);
+    else if (type === 'moving') w = Math.max(w, 150);
+    else if (type === 'fragile' && !isRampPlat(nextId)) w = Math.max(110, Math.min(150, w));
+    gap = fitGap(kind, gap, prevP, y);
     if (!isRampPlat(nextId) && weather && weather.mu <= CFG.MU_ICE + 0.05) {
       w *= CFG.ICE_WIDTH_MUL;
       if (w < 140) w = 140;
     }
-    plats.push({ id: nextPlatId++, x: prev.x + prev.w + gap, y, w, kind });
+    const np = { id: nextPlatId++, x: prev.x + prev.w + gap, y, by: y, w, kind, type };
+    // 可達性保險：逆風等天氣下若蓄任何力都只能壓在邊緣，就把缺口逐步縮短到有安全落點
+    for (let k = 0; k < 10 && gap > 28 && !canLandOn(prevP, np, 10).ok; k++) {
+      gap = Math.max(28, gap * 0.88);
+      np.x = prev.x + prev.w + gap;
+    }
+    if (type === 'moving') np.ph = rnd() * Math.PI * 2;
+    if (levelFeat && levelFeat.egg && nextId >= 3 && rnd() < levelFeat.egg) {
+      const eggs = makeEggs(prevP, np);
+      if (eggs) np.eggs = eggs;
+    }
+    plats.push(np);
   }
 }
 
 function startPress() {
   if (adsPaused) return;
-  if (st === 'over') {
-    if (tOver > 0.28) pendingRestart = true;
-    return;
-  }
+  if (st === 'menu' || st === 'over' || paused) return;   // 結算與選單都走畫面上的按鈕，不再用「點任意處重開」
   if (st === 'countdown') {
     ignoreHoldUntilRelease = true;
     return;
@@ -1942,6 +1944,7 @@ function spawnPerfectBurst() {
 }
 function updateFx(dt) {
   if (stretchT > 0) stretchT = Math.max(0, stretchT - dt);
+  for (let i = 0; i < plats.length; i++) if (plats[i].gone) plats[i].fallT = (plats[i].fallT || 0) + dt;
   if (st === 'play' && wxBannerT > 0) wxBannerT = Math.max(0, wxBannerT - dt);
   for (let i = 0; i < dust.length; i++) {
     const d = dust[i];
@@ -1962,7 +1965,12 @@ function updateFx(dt) {
 function releaseJump() {
   if (!charging) return;
   const t = Math.max(0, Math.min(1, charge));
+  const curP = onPlatId ? plats.find(p => p.id === onPlatId) : null;
+  const onSpring = !!(curP && curP.type === 'spring' && !curP.gone);
+  boostNow = onSpring ? CFG.SPRING_BOOST : 1;
   const vy = jumpSpeed(t);
+  boostNow = 1;
+  if (onSpring) { curP.bounceT = 0.32; boingFx(); }
   charging = false;
   charge = 0;
   chargedFull = false;
@@ -1989,6 +1997,7 @@ function releaseJump() {
 function findPlatUnder(px, feetY, slop) {
   for (let i = 0; i < plats.length; i++) {
     const p = plats[i];
+    if (p.gone) continue;
     if (px + 8 >= p.x && px - 8 <= p.x + p.w && feetY >= p.y - slop && feetY <= p.y + 18) return p;
   }
   return null;
@@ -2016,13 +2025,16 @@ function landOn(p) {
   }
   onPlatId = p.id;
   lastSafePlatId = p.id;
-  lastSafePlatSnap = { id: p.id, x: p.x, y: p.y, w: p.w, kind: p.kind || '' };
+  lastSafePlatSnap = { id: p.id, x: p.x, y: p.y, w: p.w, kind: p.kind || '', type: p.type || 'normal' };
+  if (didLand && p.type === 'spring') { p.bounceT = 0.32; boingFx(); }
+  if (didLand && p.type === 'fragile' && !p.gone && !(p.crumbleT > 0)) {
+    p.crumbleT = p.crumbleMax = CFG.CRUMBLE_S;
+    tone(190, 0.18, 'triangle', 0.07, 120);
+  }
   if (didLand && justScored) {
     const mid = p.x + p.w * 0.5;
-    if (Math.abs(chick.x - mid) <= p.w * 0.22) {
-      playSfx('perfect');
-      spawnPerfectBurst();
-    }
+    if (Math.abs(chick.x - mid) <= p.w * CFG.PERFECT_FRAC) onPerfect(p);
+    else { if (feverOn) endFever(); combo = 0; }
   }
   if (isHeld() && !charging) {
     charging = true;
@@ -2040,6 +2052,122 @@ function landOn(p) {
     charge = 0;
     bufferedJump = false;
   }
+  if (justScored && runMode === 'level' && runLevel && score >= runLevel.goal) winRun();
+}
+
+// ---- 完美落點連擊與 Fever ----
+function onPerfect(p) {
+  combo += 1; perfectN += 1; bestCombo = Math.max(bestCombo, combo);
+  const was = feverOn;
+  if (combo >= CFG.FEVER_AT) feverOn = true;
+  const gain = feverOn ? 2 : 1;
+  bonusPts += gain;
+  playSfx('perfect', { rate: Math.min(1.75, 1 + 0.07 * (combo - 1)), vol: 0.9 });
+  jingle([784 * Math.min(1.8, 1 + 0.06 * combo), 1175 * Math.min(1.8, 1 + 0.06 * combo)], 0.05, 'sine', 0.05);
+  spawnPerfectBurst();
+  if (feverOn) spawnPerfectBurst();
+  floatAtWorld('完美 +' + gain + (combo >= 2 ? '　×' + combo : ''), chick.x, chick.y - 40, combo >= 3 ? 'gold big' : 'gold');
+  if (feverOn && !was) startFever();
+  if (typeof uiFeverSync === 'function') uiFeverSync();
+}
+function startFever() {
+  jingle([523, 659, 784, 1047, 1319], 0.07, 'triangle', 0.11);
+  addTrauma(0.25);
+  if (typeof uiToast === 'function') uiToast('FEVER！', '連續完美落點，得分加倍', 1.4);
+}
+function endFever() {
+  feverOn = false;
+  tone(420, 0.25, 'sine', 0.06, 240);
+  if (typeof uiFeverSync === 'function') uiFeverSync();
+}
+
+// ---- 功能平台：移動／易碎／彈簧 ----
+function updatePlats(dt) {
+  platT += dt;
+  for (let i = 0; i < plats.length; i++) {
+    const p = plats[i];
+    if (p.type === 'moving') p.y = p.by + CFG.MOVE_AMP * Math.sin(platT * 2 * Math.PI / CFG.MOVE_PERIOD + (p.ph || 0));
+    if (p.bounceT > 0) p.bounceT = Math.max(0, p.bounceT - dt);
+    if (p.crumbleT > 0 && !p.gone) {
+      p.crumbleT -= dt;
+      if (p.crumbleT <= 0) breakPlat(p);
+    }
+  }
+}
+function breakPlat(p) {
+  p.gone = true; p.fallT = 0; p.crumbleT = 0;
+  tone(150, 0.3, 'sawtooth', 0.06, 55);
+  addTrauma(0.18);
+  if (onPlatId === p.id && grounded) {
+    // 平台碎了：白雞用目前蓄力自動起跳（沒在蓄力就小跳一下）
+    if (!charging) { charging = true; charge = Math.max(charge, 0.2); }
+    releaseJump();
+  }
+}
+function boingFx() {
+  tone(240, 0.3, 'sine', 0.15, 700);
+  tone(480, 0.16, 'triangle', 0.05, 900, 0.04);
+  addTrauma(0.12);
+  if (dust.length < 40) for (let i = 0; i < 6; i++) dust.push({ kind: 'spark', x: chick.x + (i - 2.5) * 6, y: chick.y + CFG.CHICKEN_R, vx: (i - 2.5) * 30, vy: -120 - (i % 2) * 40, life: 0.4, t: 0, g: 380, r: 2, color: i % 2 ? '#ffc2d4' : '#fff4dc' });
+}
+// ---- 金蛋 ----
+function collectEggs() {
+  const R2 = CFG.EGG_R * CFG.EGG_R;
+  for (let i = 0; i < plats.length; i++) {
+    const p = plats[i];
+    if (!p.eggs || p.x > chick.x + 420 || p.x + p.w < chick.x - 260) continue;
+    for (let k = 0; k < p.eggs.length; k++) {
+      const eg = p.eggs[k];
+      if (eg.got) continue;
+      const dx = chick.x - eg.x, dy = chick.y - eg.y;
+      if (dx * dx + dy * dy > R2) continue;
+      eg.got = true;
+      eggsGot += 1;
+      const gain = feverOn ? 2 : 1;
+      bonusPts += gain;
+      jingle([1319, 1760], 0.055, 'sine', 0.09);
+      haptic('score');
+      for (let j = 0; j < 8; j++) dust.push({ kind: 'spark', x: eg.x, y: eg.y, vx: Math.cos(j * 0.785) * 90, vy: Math.sin(j * 0.785) * 90 - 30, life: 0.4, t: 0, g: 300, r: 2.2, color: j % 2 ? '#ffe08a' : '#fff6d0' });
+      floatAtWorld('金蛋 +' + gain, eg.x, eg.y - 18, 'gold');
+    }
+  }
+}
+// ---- 合成音效（不需額外音檔，遵守靜音與解鎖狀態）----
+function tone(freq, dur, type, vol, slideTo, delay) {
+  if (!audio.ctx || !audio.unlocked || audioMuted()) return;
+  try {
+    const t0 = audio.ctx.currentTime + (delay || 0);
+    const o = audio.ctx.createOscillator(), g = audio.ctx.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t0);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol || 0.1, t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(audio.sfxG);
+    o.start(t0); o.stop(t0 + dur + 0.03);
+  } catch (e) {}
+}
+function jingle(notes, step, type, vol) {
+  for (let i = 0; i < notes.length; i++) tone(notes[i], step * 1.8, type || 'triangle', vol || 0.1, null, i * step);
+}
+// ---- 世界座標 → 螢幕 CSS 座標（飄字用）----
+function worldToCss(x, y) {
+  const S = window.__BAIJI3D__;
+  if (S && S.ok && !S.failed && S.toCss) return S.toCss(x, y);
+  return { x: (x - camX + viewPadX) * viewScale, y: y * viewScale };
+}
+function floatAtWorld(text, x, y, cls) {
+  const box = document.getElementById('floaters');
+  if (!box) return;
+  const p = worldToCss(x, y);
+  const el = document.createElement('div');
+  el.className = 'fl ' + (cls || '');
+  el.textContent = text;
+  el.style.left = Math.max(40, Math.min(window.innerWidth - 40, p.x)) + 'px';
+  el.style.top = Math.max(60, p.y) + 'px';
+  box.appendChild(el);
+  setTimeout(() => el.remove(), 1000);
 }
 
 function die() {
@@ -2048,14 +2176,24 @@ function die() {
   charge = 0;
   st = 'over';
   tOver = 0;
+  if (feverOn) { feverOn = false; if (typeof uiFeverSync === 'function') uiFeverSync(); }
   if (typeof syncSceneChrome === 'function') syncSceneChrome();
   haptic('hit');
   playSfx('fail');
-  if (score > best) {
-    best = score;
-    localStorage.setItem(BEST_KEY, String(best));
-  }
+  if (typeof endRun === 'function') endRun(false);
   offerRewardContinue();
+}
+function winRun() {
+  if (st === 'over') return;
+  charging = false;
+  charge = 0;
+  st = 'over';
+  tOver = 0;
+  if (typeof syncSceneChrome === 'function') syncSceneChrome();
+  jingle([523, 659, 784, 1047], 0.1, 'triangle', 0.12);
+  haptic('score');
+  spawnPerfectBurst();
+  if (typeof endRun === 'function') endRun(true);
 }
 
 function step(dt) {
@@ -2063,7 +2201,7 @@ function step(dt) {
   try { stepBody(dt); } finally { inStep = false; }
 }
 function stepBody(dt) {
-  if (adsPaused) return;
+  if (adsPaused || paused) return;
   if (st === 'over') { tOver += dt; return; }
   if (st === 'countdown') {
     countT += dt;
@@ -2080,6 +2218,7 @@ function stepBody(dt) {
   }
   if (st !== 'play') return;
   tick += 1;
+  updatePlats(dt);
   if (squashT > 0) squashT = Math.max(0, squashT - dt);
   if (grounded && chick.vy >= 0) lastGroundTick = tick;
 
@@ -2131,6 +2270,7 @@ function stepBody(dt) {
       const feet1 = newY + CFG.CHICKEN_R;
       for (let i = 0; i < plats.length; i++) {
         const p = plats[i];
+        if (p.gone) continue;
         if (chick.x + 8 >= p.x && chick.x - 8 <= p.x + p.w && feet0 <= p.y + 4 && feet1 >= p.y) {
           landed = p;
           break;
@@ -2151,6 +2291,7 @@ function stepBody(dt) {
     }
   }
 
+  collectEggs();
   if (chick.y - CFG.CHICKEN_R > CFG.DEATH_Y || chick.y > CFG.DEATH_Y) die();
 
   const lookTarget = CFG.CAM_LOOK + ((!grounded && st === 'play') ? 22 : 0);
@@ -2359,11 +2500,11 @@ function drawChargeBar(d3) {
     sx += 6;
   }
   ctx.save();
-  roundRect(sx - 1, sy - 1, bw + 2, bh + 2, 5);
-  ctx.fillStyle = '#24483c';
+  roundRect(sx - 2, sy - 2, bw + 4, bh + 4, 7);
+  ctx.fillStyle = 'rgba(255,253,246,.96)';
   ctx.fill();
-  roundRect(sx, sy, bw, bh, 4);
-  ctx.fillStyle = '#fff';
+  roundRect(sx, sy, bw, bh, 5);
+  ctx.fillStyle = '#f1e5cf';
   ctx.fill();
   const t = charge;
   if (t > 0) {
@@ -2371,15 +2512,15 @@ function drawChargeBar(d3) {
     ctx.beginPath();
     roundRect(sx, sy, bw, bh, 4);
     ctx.clip();
-    ctx.fillStyle = t >= 1 ? '#ffa847' : '#80c693';
+    ctx.fillStyle = t >= 1 ? '#f2a07a' : '#7fcf9f';
     ctx.fillRect(sx, sy, bw * t, bh);
     ctx.restore();
   }
   const lx = (S3 && S3.barScreen) ? S3.barScreen.x + 6 : chick.x;
   if (t >= 1) {
-    ctx.fillStyle = '#24483c';
+    ctx.fillStyle = '#f2a07a';
     roundRect(lx - 18, sy - 20, 36, 17, 8); ctx.fill();
-    ctx.fillStyle = '#fff8dc';
+    ctx.fillStyle = '#fffdf6';
     ctx.font = 'bold 11px '+UI_FONT;
     ctx.textAlign = 'center';
     ctx.fillText('蓄滿', lx, sy - 7);
@@ -2951,6 +3092,7 @@ function render3D() {
       camX: camX + (shakeX || 0), viewPadX, viewW, viewH,
       weatherPal: weather ? weather.palette : 'earth',
       tod: todPhase().id,
+      fever: feverOn,
       time: performance.now() / 1000
     }) !== false;
   } catch (e) {
@@ -3033,54 +3175,8 @@ function draw() {
     ctx.fillRect(0, 0, W, H);
   }
 
-  // HUD：避開安全區；天氣用大徽章，日期依裝置時區／位置
-  const hudInk = isDarkSky() ? 'rgba(240,244,250,.9)' : 'rgba(20,40,50,.82)';
-  const hudInk2 = isDarkSky() ? 'rgba(220,228,236,.75)' : 'rgba(20,40,50,.72)';
+  // HUD、倒數與結算改由 DOM（assets/modes.js）顯示，與全系列介面一致
   const envHud = envAt(chick.x);
-  const hudY = Math.max(86, pad.t + 62);
-  ctx.textAlign = 'center';
-  if (!PROMO && (st === 'play' || st === 'countdown')) {
-    ctx.fillStyle = isDarkSky() ? '#223a34' : '#fff9e5';
-    roundRect(W/2-54,hudY-54,108,76,18); ctx.fill();
-    ctx.strokeStyle=isDarkSky()?'#abbca7':'#446654'; ctx.lineWidth=1.5; ctx.stroke();
-    ctx.fillStyle=hudInk; ctx.font='900 40px '+UI_FONT;
-    ctx.fillText(String(score),W/2,hudY-13,96);
-    ctx.fillStyle=hudInk2; ctx.font='bold 12px '+UI_FONT;
-    ctx.fillText('今日最佳 '+best,W/2,hudY+10,94);
-  }
-  // 倒數／開場橫幅顯示時先不疊徽章，橫幅淡出後再留徽章
-  const showBanner = st === 'countdown' || (st === 'play' && wxBannerT > 0);
-  if (!PROMO && st === 'play' && wxBannerT <= 0.3) {
-    drawWeatherBadge(W, hudY + 32, envHud);
-  }
-  if (!PROMO && showBanner) {
-    const a = st === 'countdown' ? 1 : Math.min(1, wxBannerT / 0.45);
-    drawWxBanner(W, H, envHud, a);
-  }
-
-  if (st === 'ready') drawTicket(W,H,pad,false,envHud);
-  const launching = st === 'play' && wxBannerT > 1.46;
-  if (st === 'countdown' || launching) {
-    ctx.save();
-    ctx.translate(W / 2,H * .37);
-    const radius = 40;
-    ctx.fillStyle = '#244c40';
-    ctx.beginPath(); ctx.arc(0,0,radius,0,Math.PI*2); ctx.fill();
-    ctx.strokeStyle = '#779383'; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.arc(0,0,radius-4,0,Math.PI*2); ctx.stroke();
-    ctx.strokeStyle = '#ffcf66'; ctx.lineCap = 'round';
-    const remaining = launching ? 1 : Math.max(0,1-countT);
-    ctx.beginPath(); ctx.arc(0,0,radius-4,-Math.PI/2,-Math.PI/2+2*Math.PI*remaining); ctx.stroke();
-    ctx.fillStyle = '#fff9e5'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.font = launching ? 'bold 22px '+UI_FONT : '900 40px '+UI_FONT;
-    ctx.fillText(launching ? '開跑' : String(countN),0,1);
-    ctx.restore();
-  }
-  if (st === 'over') {
-    ctx.fillStyle = d3 ? 'rgba(60,70,60,.22)' : 'rgba(20,30,40,.45)';
-    ctx.fillRect(0, 0, W, H);
-    drawTicket(W,H,pad,true,envHud);
-  }
   if (DEBUG) {
     const next = plats.filter(p => p.id > (onPlatId || lastScoredId)).sort((a, b) => a.id - b.id)[0];
     const cur = plats.find(p => p.id === onPlatId);
@@ -3109,18 +3205,23 @@ function loop(ts) {
   const frameDt = Math.min(0.05, ((ts - lastTs) / 1000) || 0);
   lastTs = ts;
   if (frameDt > 0 && frameDt < 0.1) noteFrame(frameDt);
-  acc += frameDt;
-  let n = 0;
-  while (acc >= CFG.TICK && n < 5) {
-    step(CFG.TICK);
-    acc -= CFG.TICK;
-    n++;
-  }
-  if (n >= 5) acc = 0;
-  updateShake(frameDt);
-  updateFx(frameDt);
-  updateWx(frameDt);
-  draw();
+  if (st !== 'menu') {
+    if (!paused) {
+      acc += frameDt;
+      let n = 0;
+      while (acc >= CFG.TICK && n < 5) {
+        step(CFG.TICK);
+        acc -= CFG.TICK;
+        n++;
+      }
+      if (n >= 5) acc = 0;
+      updateShake(frameDt);
+      updateFx(frameDt);
+      updateWx(frameDt);
+    } else acc = 0;
+    draw();
+  } else acc = 0;
+  if (typeof uiFrame === 'function') uiFrame(frameDt);
   requestAnimationFrame(loop);
 }
 
@@ -3128,7 +3229,7 @@ function loop(ts) {
 let pointerId = null;
 let keyHeld = false;
 function onPointerDown(ev) {
-  if (ev.target && ev.target.closest && ev.target.closest('#vibBtn, #muteBtn, #topBtns, #placeBar, #locBtn, #adContinueBtn, #adFake')) return;
+  if (ev.target && ev.target.closest && ev.target.closest('button, #menu, #lvPop, #sheet, #mapTop, .btns, #adContinueBtn, #adFake')) return;
   ev.preventDefault();
   if (pointerId !== null) return;
   pointerId = ev.pointerId;
@@ -3147,7 +3248,7 @@ window.addEventListener('keydown', ev => {
   if (ev.code !== 'Space' && ev.code !== 'ArrowUp') return;
   if (ev.target && ev.target.closest && ev.target.closest('#adContinueBtn, #adFake, button, input')) return;
   ev.preventDefault();
-  if (ev.repeat || keyHeld || adsPaused) return;
+  if (ev.repeat || keyHeld || adsPaused || st === 'menu') return;
   keyHeld = true;
   startPress();
 });
@@ -3580,7 +3681,7 @@ function showFakeAd(kind, note) {
   const skip = document.getElementById('adFakeSkip');
   const close = document.getElementById('adFakeClose');
   if (title) title.textContent = kind === 'reward' ? '測試廣告（接續本局）' : '測試廣告（兩局之間）';
-  if (noteEl) noteEl.textContent = note || '這是本機模擬，沒有向 Google 發送請求。';
+  if (noteEl) noteEl.textContent = note || '這是本機模擬，沒有向廣告伺服器發送請求。';
   if (view) view.hidden = kind !== 'reward';
   if (skip) skip.hidden = kind !== 'reward';
   if (close) close.hidden = kind === 'reward';
@@ -3873,10 +3974,8 @@ if (window.visualViewport) {
 syncVibUi();
 layout();
 initWeather(SEED0);
-reset();
-syncSceneChrome();
-initAds();
-requestAnimationFrame(loop);
+// reset／initAds／主迴圈由 assets/modes.js 在載入完介面後啟動
 </script>
+<script src="assets/modes.js"></script>
 </body>
 </html>
